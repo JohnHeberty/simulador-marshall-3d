@@ -1,0 +1,23 @@
+{
+  "name": "simulador-marshall-3d",
+  "version": "1.0.0",
+  "description": "Simulador 3D do ensaio Marshall de compactação por impacto (three + cannon-es), arquivo único estático.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node preview.mjs",
+    "preview": "node preview.mjs",
+    "test": "node test.mjs",
+    "calib": "node calib.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

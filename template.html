@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador 3D — Ensaio Marshall</title>
+<style>
+:root{--bg:#14181d;--panel:#1b2128;--line:#2b3440;--txt:#d7dee7;--mut:#8b97a5;--acc:#4cc9f0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.35 system-ui,Segoe UI,sans-serif}
+#app{display:grid;grid-template-columns:330px 1fr 340px;height:100vh}
+aside{background:var(--panel);overflow:auto;padding:12px 14px;border-right:1px solid var(--line)}
+aside.dir{border-right:0;border-left:1px solid var(--line)}
+h1{font-size:15px;margin:0 0 2px}h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px}
+.sub{color:var(--mut);font-size:11.5px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+label span{color:var(--mut);flex:1}
+input[type=number],select{width:92px;background:#10151a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+select{width:100%}
+label.blk{display:block}label.blk span{display:block;margin-bottom:3px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:6px;margin-top:8px}
+button{flex:1;background:#232c36;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:8px 6px;cursor:pointer;font-weight:600}
+button:hover{background:#2b3745}button.pri{background:var(--acc);color:#05202b;border-color:var(--acc)}
+.chk{display:flex;justify-content:flex-start;gap:8px;align-items:center;margin:4px 0;color:var(--txt)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mut)}
+main{position:relative;min-width:0}
+canvas#cena{width:100%;height:100%;display:block}
+#hudTop{position:absolute;left:12px;top:10px;background:#0d1115cc;border:1px solid var(--line);border-radius:8px;padding:6px 10px;pointer-events:none}
+#hudTop b{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.kv{background:#10151a;border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+.kv small{display:block;color:var(--mut);font-size:10.5px}.kv div{font-weight:700;font-size:14px}
+.cv{background:#10151a;border:1px solid var(--line);border-radius:7px;padding:4px 4px 0;margin-bottom:8px}
+.cv p{margin:2px 6px;color:var(--mut);font-size:11px}.cv canvas{width:100%;height:120px;display:block}
+.nota{color:var(--mut);font-size:11px;margin-top:10px}
+input.inv{border-color:#e5484d!important;background:#2a1517!important}
+#hudTop{white-space:nowrap}.lg b.a{color:#4cc9f0}.lg b.b{color:#f4a261}
+@media (max-width:1000px){
+#app{grid-template-columns:1fr;grid-template-rows:auto 60vh auto;height:auto}
+html,body{height:auto}
+aside{border-right:0;border-left:0;border-bottom:1px solid var(--line);overflow:visible}
+aside.dir{border-left:0}
+main{height:60vh;min-height:300px}
+}
+</style></head><body><div id="app">
+<aside>
+<h1>Ensaio Marshall 3D</h1><div class="sub">Compactação por impacto — ASTM D6926 / DNER-ME 043</div>
+<div class="sub" style="margin-top:3px">Simula apenas a compactação. Estabilidade e fluência Marshall são outro ensaio (prensa), não simulado aqui.</div>
+
+<h2>Material</h2>
+<select id="material"></select>
+<div id="blocoTemp"><label class="blk"><span>Temperatura inicial da mistura: <b id="tempOut"></b> °C</span><input id="temp" type="range" min="90" max="180" step="1"></label></div>
+<details><summary>Parâmetros constitutivos (editáveis)</summary><div id="camposMat"></div></details>
+
+<h2>Molde e soquete</h2>
+<label class="blk"><span>Padrão</span><select id="presetD"><option value="m">Marshall 4" (101,6 mm · 4,536 kg · 457,2 mm)</option><option value="g">Marshall 6" (152,4 mm · 10,21 kg · 112 golpes)</option><option value="">Personalizado</option></select></label>
+<label><span>Diâmetro do molde (mm)</span><input id="D" type="number" step="0.1" min="40" max="200"></label>
+<label><span>Altura final do CP (mm)</span><input id="hAlvo" type="number" step="0.1" min="30" max="150"></label>
+<label><span>Massa do soquete (kg)</span><input id="mMartelo" type="number" step="0.1" min="0.5" max="30"></label>
+<label><span>Altura de queda (mm)</span><input id="queda" type="number" step="1" min="50" max="900"></label>
+<label><span>Golpes por face</span><input id="golpesFace" type="number" step="1" min="1" max="200"></label>
+<label><span>Faces (1 ou 2)</span><input id="faces" type="number" step="1" min="1" max="2"></label>
+
+<h2>Velocidade</h2>
+<label class="blk"><span>Simulação: <b id="velOut"></b> do tempo real</span><input id="vel" type="range" min="-2" max="1.3" step="0.02" value="0"></label>
+<label class="blk"><span>Taxa de golpes: <b id="bpmOut"></b> golpes/min</span><input id="bpm" type="range" min="20" max="120" step="1" value="60"></label>
+<label class="chk"><input id="slowmo" type="checkbox" checked> Câmera lenta automática no impacto (0,02×)</label>
+
+<h2>Visualização</h2>
+<label class="chk"><input id="corte" type="checkbox" checked> Corte seccional do molde</label>
+<label class="chk"><input id="part" type="checkbox" checked> Mostrar partículas</label>
+
+<div class="row"><button id="btnIniciar" class="pri">▶ Iniciar ensaio</button></div>
+<div class="row"><button id="btnPasso">⏭ 1 golpe</button><button id="btnReset">↺ Reiniciar</button></div>
+<div class="row"><button id="btnPadrao">Restaurar padrão Marshall</button></div>
+<p class="nota">Alterar material, temperatura, molde ou soquete reinicia o ensaio (a temperatura vale ao soltar o controle). A velocidade e a taxa de golpes valem ao vivo. Arraste para orbitar, role para dar zoom.</p>
+</aside>
+<main><canvas id="cena" role="img" aria-label="Vista 3D do molde Marshall, soquete e corpo de prova em corte"></canvas>
+<div id="hudTop">Fase: <b id="rFase" aria-live="polite"></b></div></main>
+<aside class="dir">
+<h2 style="margin-top:0">Leituras</h2>
+<div class="grid2">
+<div class="kv"><small>Golpe</small><div id="rGolpe" aria-live="polite"></div></div><div class="kv"><small>Face</small><div id="rFace"></div></div>
+<div class="kv"><small>Altura do CP</small><div id="rH" aria-live="polite"></div></div><div class="kv"><small>Densidade aparente</small><div id="rRho"></div></div>
+<div class="kv"><small>Índice de vazios e</small><div id="rE"></div></div><div class="kv"><small id="rVLabel">Vv</small><div id="rV"></div></div>
+<div class="kv"><small>Força de pico (último)</small><div id="rPico"></div></div><div class="kv"><small id="rVimpL">Velocidade de impacto (teórica)</small><div id="rVimp"></div></div>
+<div class="kv"><small id="rEnergL">Energia potencial (teórica)</small><div id="rEnerg"></div></div><div class="kv"><small>Recalque no golpe</small><div id="rDh"></div></div>
+<div class="kv" id="cDiss" style="display:none"><small>Energia dissipada</small><div id="rDiss"></div></div>
+<div class="kv" id="cEsp" style="display:none"><small>Energia específica acumulada (MJ/m³)</small><div id="rEsp"></div></div>
+<div class="kv" id="cTemp"><small>Temperatura</small><div id="rT"></div></div>
+</div>
+<h2>Gráficos</h2>
+<div class="cv"><p class="lg"><b class="a">■ altura (mm)</b> · <b class="b">■ densidade (g/cm³)</b></p><canvas id="g1" role="img" aria-label="Gráfico de altura e densidade do corpo de prova por golpe"></canvas></div>
+<div class="cv"><p>Índice de vazios × golpes</p><canvas id="g2" role="img" aria-label="Gráfico do índice de vazios por golpe"></canvas></div>
+<div class="cv"><p>Força de contato × tempo (ms, kN) — golpe atual</p><canvas id="g3" role="img" aria-label="Gráfico da força de contato no tempo, golpe atual"></canvas></div>
+<div class="cv"><p>Densidade por camada (kg/m³) — topo → base</p><canvas id="g4" role="img" aria-label="Perfil de densidade por camada, do topo à base"></canvas></div>
+<p class="nota">Modelo: soquete como corpo rígido (cannon-es) em queda livre; contato com o CP via modelo Cam-clay 1D em 10 camadas, atrito lateral tipo Janssen, viscosidade e enrijecimento térmico (CBUQ). Parâmetros calibrados para o ensaio padrão (150 golpes ⇒ altura-alvo); é um modelo de ensino, não substitui ensaio de laboratório.</p>
+</aside></div>
+<script>/*BUNDLE*/</script></body></html>

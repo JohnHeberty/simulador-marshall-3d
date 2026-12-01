@@ -1,0 +1,12 @@
+import { MarshallEngine } from './src/engine.js';
+import { MATERIALS } from './src/materials.js';
+const k = process.argv[2] || 'cbuq';
+const eng = new MarshallEngine({ mat: MATERIALS[k], golpesFace: +(process.argv[3]||75), faces: 2 });
+console.log('massa kg', eng.esp.massa.toFixed(3), 'H0 mm', (eng.esp.H*1000).toFixed(1), 'rho0', eng.esp.rho.toFixed(0));
+eng.onGolpe = e => { const u=e.ultimoGolpe; if (e.golpe<=3||e.golpe%15==0||e.golpe==e.totalGolpes) console.log('golpe',e.golpe,'face',e.face,'H',(e.esp.H*1000).toFixed(2),'rho',e.esp.rho.toFixed(0),'e',e.esp.e.toFixed(3),'Fpico kN',(u.pico/1e3).toFixed(1),'v',u.vImp.toFixed(2),'W J',u.energia.toFixed(1),'dur ms',(u.tt[u.tt.length-1]*1e3).toFixed(1), 'T', e.temperatura?.toFixed(0)); };
+eng.iniciar();
+const t0=Date.now();
+let guard=0;
+while (eng.running && guard++<200000) eng.avancar(0.05);
+console.log('fim', eng.fase, 't sim', eng.t.toFixed(0), 'cpu ms', Date.now()-t0);
+console.log('perfil', eng.esp.perfil().map(x=>x.toFixed(0)).join(' '));
