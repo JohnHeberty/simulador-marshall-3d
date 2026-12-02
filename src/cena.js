@@ -219,5 +219,32 @@ export class Cena {
     if (this.part.instanceColor) this.part.instanceColor.needsUpdate = true;
   }
 
+  // projeta a caixa 3D (mundo) de um objeto para coordenadas de tela (CSS px do viewport)
+  bboxTela(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    this.camera.updateMatrixWorld();
+    const r = this.canvas.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const v = new THREE.Vector3(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z,
+      ).project(this.camera);
+      const x = r.left + (v.x + 1) * 0.5 * r.width, y = r.top + (1 - v.y) * 0.5 * r.height;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  // caixa quadrada em torno de um ponto (mundo), em coordenadas de tela
+  pontoTela(x, y, z, meio = 16) {
+    this.camera.updateMatrixWorld();
+    const r = this.canvas.getBoundingClientRect();
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    const sx = r.left + (v.x + 1) * 0.5 * r.width, sy = r.top + (1 - v.y) * 0.5 * r.height;
+    return { x: sx - meio, y: sy - meio, w: 2 * meio, h: 2 * meio };
+  }
+
   render() { this.controls.update(); this.renderer.render(this.scene, this.camera); }
 }

@@ -2,6 +2,10 @@
 
 Compactação de corpos de prova por impacto (ASTM D6926 / DNER-ME 043), em tempo real, no navegador.
 
+🔗 **Demo online:** <https://simulador-marshall-3d.vercel.app/> — abre e usa direto no navegador, sem instalar nada.
+
+**Documentação completa:** [`docs/`](docs/README.md) — tutorial passo a passo com capturas reais, guia de parâmetros, modelo físico e arquitetura.
+
 ## Uso local
 
 Requer Node.js 18 ou superior.

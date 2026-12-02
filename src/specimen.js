@@ -51,6 +51,8 @@ export class Specimen {
     this.Af = Math.PI * (0.968 * this.D) ** 2 / 4;
     this.N = Math.max(3, Math.min(40, Math.round(pos(N, 10))));
     this.hAlvo = pos(hAlvo, 0.0635);
+    // correção fraca de escala (calibrada p/ o molde 6": λ6/λ4 = 1,012 = (152,4/101,6)^0,03); =1 no molde 4"
+    this.kD = (this.D / 0.1016) ** 0.03;
     this.s0 = this.mat.sig0;
     this.eMin = this.mat.eMin;
     const Vs = this.A * this.hAlvo / (1 + this.mat.eRef);
@@ -112,7 +114,7 @@ export class Specimen {
       const ai = a[i], s = ai * sT;
       const virgem = loading && s >= pc[i] * (1 - 1e-9);
       const opE = A * hi[i] * N / Vs;                 // 1 + e_i
-      const c = (virgem ? mat.lambda : mat.kappa) / opE * this._f(opE - 1);
+      const c = (virgem ? mat.lambda : mat.kappa) * this.kD / opE * this._f(opE - 1);
       const g = virgem ? 1 / sT : ai / (s + s0);
       const w = c * g; _w[i] = w; S += hi[i] * w;
       if (loading && !virgem) { const lim = pc[i] / ai - sT; if (lim < dsMax) dsMax = lim; }
@@ -189,7 +191,7 @@ export class Specimen {
     let S = 0, L = 0;
     for (let i = 0; i < N; i++) {
       const opE = A * hi[i] * N / Vs;
-      const c = mat.kappa / opE * this._f(opE - 1);
+      const c = mat.kappa * this.kD / opE * this._f(opE - 1);
       S += hi[i] * c * a[i] / (a[i] * sT + s0);
       L += hi[i] * c;
     }

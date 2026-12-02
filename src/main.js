@@ -210,4 +210,7 @@ cena = new Cena($('cena'));
 montaUI();
 construir();
 iniciaLoop();
+
+// gancho de depuração/automação (só com ?debug na URL): expõe o engine atual
+if (new URLSearchParams(location.search).has('debug')) window.__eng = { get engine() { return engine; }, get cena() { return cena; } };
 addEventListener('resize', () => cena.resize());
